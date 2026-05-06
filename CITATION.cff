@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "QP-QRC Rydberg Anomaly Detection"
+message: "If you use this code, please cite the associated manuscript."
+authors:
+  - family-names: Bhatia
+    given-names: Krishna
+  - family-names: DiBrita
+    given-names: Nicholas S.
+  - family-names: Román-García
+    given-names: David A.
+  - family-names: Patel
+    given-names: Tirthak
+year: 2026

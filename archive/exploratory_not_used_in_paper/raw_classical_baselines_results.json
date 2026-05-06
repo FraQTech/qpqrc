@@ -1,0 +1,671 @@
+{
+  "configs": {
+    "trace": {
+      "num_sites": 6,
+      "num_steps": 18,
+      "dt": 0.08,
+      "omega_start": 1.0,
+      "omega_end": 1.0,
+      "delta_start": -1.8,
+      "delta_end": 1.8,
+      "c6": 5.0,
+      "shots": 128,
+      "readout_error_p": 0.01,
+      "measurement_loss_p": 0.0,
+      "structure_k": 3.141592653589793,
+      "device": "cpu"
+    },
+    "reservoir": {
+      "n_in": 3,
+      "n_out": 5,
+      "tau": 0.2,
+      "input_scale": 0.9,
+      "output_drive": 1.1,
+      "output_detuning": 0.5,
+      "coupling_scale": 0.9,
+      "collect_x": true,
+      "collect_z": true,
+      "collect_zz": true,
+      "collect_stepwise": true,
+      "device": "cpu",
+      "seed": 7
+    },
+    "window": {
+      "length": 10,
+      "stride": 1,
+      "horizons": [
+        1,
+        2
+      ],
+      "append_deltas": true
+    },
+    "experiment": {
+      "num_train_normal_traces": 60,
+      "num_test_normal_traces": 30,
+      "num_test_anomalous_traces_per_type": 20,
+      "anomaly_types": [
+        "drift",
+        "field_spike",
+        "pulse_dropout",
+        "atom_loss",
+        "readout_burst"
+      ],
+      "anomaly_severity": "strong",
+      "ridge_alpha": 0.01,
+      "smooth_width": 3,
+      "trace_topk": 3,
+      "tail_fraction": 0.4,
+      "pca_var_explained": 0.95,
+      "iforest_contamination": 0.15,
+      "ocsvm_nu": 0.15,
+      "ocsvm_gamma": "scale",
+      "predict_mode": "both",
+      "delta_mix": 0.65,
+      "score_tail_boost": 0.2,
+      "score_cusum_boost": 0.2,
+      "score_center_quantile": 0.9,
+      "seed": 3,
+      "show_progress": true
+    }
+  },
+  "feature_dimensions": {
+    "reservoir_feature_dim": 200,
+    "raw_window_feature_dim": 80
+  },
+  "window_metrics": {
+    "reservoir_predictive": {
+      "auroc": 0.6922662938585639,
+      "auprc": 0.8701309560063839
+    },
+    "raw_ridge": {
+      "auroc": 0.7270933339931707,
+      "auprc": 0.8880770005376744
+    },
+    "raw_mlp": {
+      "auroc": 0.7299698124412333,
+      "auprc": 0.8883921212814894
+    }
+  },
+  "window_breakdown": {
+    "reservoir_predictive": {
+      "atom_loss": {
+        "auroc": 0.7837781484570475,
+        "auprc": 0.749629767185919
+      },
+      "drift": {
+        "auroc": 0.4460555250137438,
+        "auprc": 0.3399411725125669
+      },
+      "field_spike": {
+        "auroc": 0.7404455840060982,
+        "auprc": 0.6883981560707392
+      },
+      "pulse_dropout": {
+        "auroc": 0.5781554072838476,
+        "auprc": 0.47376667350223695
+      },
+      "readout_burst": {
+        "auroc": 0.953006029285099,
+        "auprc": 0.9351827235303426
+      }
+    },
+    "raw_ridge": {
+      "atom_loss": {
+        "auroc": 0.8287461773700305,
+        "auprc": 0.8011352436822873
+      },
+      "drift": {
+        "auroc": 0.4454026937877955,
+        "auprc": 0.3389345114920999
+      },
+      "field_spike": {
+        "auroc": 0.7821281313883788,
+        "auprc": 0.7656760663493947
+      },
+      "pulse_dropout": {
+        "auroc": 0.6314984709480123,
+        "auprc": 0.5685050331363619
+      },
+      "readout_burst": {
+        "auroc": 0.9854608096468561,
+        "auprc": 0.9629521083714073
+      }
+    },
+    "raw_mlp": {
+      "atom_loss": {
+        "auroc": 0.8279469001946066,
+        "auprc": 0.8066792301322815
+      },
+      "drift": {
+        "auroc": 0.45632902693787797,
+        "auprc": 0.3431467330378616
+      },
+      "field_spike": {
+        "auroc": 0.7839991684279825,
+        "auprc": 0.7659457533840714
+      },
+      "pulse_dropout": {
+        "auroc": 0.6313247150403114,
+        "auprc": 0.5665203419231356
+      },
+      "readout_burst": {
+        "auroc": 0.9850818260120586,
+        "auprc": 0.96026320608757
+      }
+    }
+  },
+  "trace_metrics": {
+    "max": {
+      "reservoir_predictive": {
+        "auroc": 0.7066666666666667,
+        "auprc": 0.9039673911453839
+      },
+      "raw_ridge": {
+        "auroc": 0.738,
+        "auprc": 0.917928821046552
+      },
+      "raw_mlp": {
+        "auroc": 0.7333333333333333,
+        "auprc": 0.9171079041885136
+      }
+    },
+    "topk_mean": {
+      "reservoir_predictive": {
+        "auroc": 0.7046666666666667,
+        "auprc": 0.9026480313961276
+      },
+      "raw_ridge": {
+        "auroc": 0.7366666666666667,
+        "auprc": 0.9174500960424263
+      },
+      "raw_mlp": {
+        "auroc": 0.7303333333333333,
+        "auprc": 0.916155032872083
+      }
+    },
+    "tail_mean": {
+      "reservoir_predictive": {
+        "auroc": 0.736,
+        "auprc": 0.9144127233687244
+      },
+      "raw_ridge": {
+        "auroc": 0.7476666666666667,
+        "auprc": 0.9219108354789329
+      },
+      "raw_mlp": {
+        "auroc": 0.745,
+        "auprc": 0.9217987997234098
+      }
+    },
+    "cusum_max": {
+      "reservoir_predictive": {
+        "auroc": 0.6815,
+        "auprc": 0.8813282593967345
+      },
+      "raw_ridge": {
+        "auroc": 0.7248333333333333,
+        "auprc": 0.9023410743849214
+      },
+      "raw_mlp": {
+        "auroc": 0.7346666666666667,
+        "auprc": 0.9121299067981644
+      }
+    }
+  },
+  "trace_breakdown": {
+    "max": {
+      "reservoir_predictive": {
+        "atom_loss": {
+          "auroc": 0.7866666666666666,
+          "auprc": 0.77099770400854
+        },
+        "drift": {
+          "auroc": 0.41333333333333333,
+          "auprc": 0.35568403865921566
+        },
+        "field_spike": {
+          "auroc": 0.75,
+          "auprc": 0.7334369716288954
+        },
+        "pulse_dropout": {
+          "auroc": 0.62,
+          "auprc": 0.5803721798147694
+        },
+        "readout_burst": {
+          "auroc": 0.9633333333333334,
+          "auprc": 0.9738095238095238
+        }
+      },
+      "raw_ridge": {
+        "atom_loss": {
+          "auroc": 0.8416666666666667,
+          "auprc": 0.833661121075732
+        },
+        "drift": {
+          "auroc": 0.42833333333333334,
+          "auprc": 0.3563331583550103
+        },
+        "field_spike": {
+          "auroc": 0.7816666666666666,
+          "auprc": 0.7886691291422647
+        },
+        "pulse_dropout": {
+          "auroc": 0.6383333333333333,
+          "auprc": 0.6324500543295379
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      },
+      "raw_mlp": {
+        "atom_loss": {
+          "auroc": 0.8233333333333334,
+          "auprc": 0.8256439110388146
+        },
+        "drift": {
+          "auroc": 0.40166666666666667,
+          "auprc": 0.34806425928603574
+        },
+        "field_spike": {
+          "auroc": 0.7716666666666666,
+          "auprc": 0.7858938477651684
+        },
+        "pulse_dropout": {
+          "auroc": 0.67,
+          "auprc": 0.6611538624070318
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      }
+    },
+    "topk_mean": {
+      "reservoir_predictive": {
+        "atom_loss": {
+          "auroc": 0.7816666666666666,
+          "auprc": 0.771311673664615
+        },
+        "drift": {
+          "auroc": 0.42333333333333334,
+          "auprc": 0.3562010877041576
+        },
+        "field_spike": {
+          "auroc": 0.7483333333333333,
+          "auprc": 0.7270405634956718
+        },
+        "pulse_dropout": {
+          "auroc": 0.6066666666666667,
+          "auprc": 0.5651321844449515
+        },
+        "readout_burst": {
+          "auroc": 0.9633333333333334,
+          "auprc": 0.9738095238095238
+        }
+      },
+      "raw_ridge": {
+        "atom_loss": {
+          "auroc": 0.8383333333333334,
+          "auprc": 0.8302011016007195
+        },
+        "drift": {
+          "auroc": 0.42,
+          "auprc": 0.35272103146807393
+        },
+        "field_spike": {
+          "auroc": 0.7883333333333333,
+          "auprc": 0.7916207750582749
+        },
+        "pulse_dropout": {
+          "auroc": 0.6366666666666667,
+          "auprc": 0.635047384791668
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      },
+      "raw_mlp": {
+        "atom_loss": {
+          "auroc": 0.825,
+          "auprc": 0.8244967029911084
+        },
+        "drift": {
+          "auroc": 0.38666666666666666,
+          "auprc": 0.34361324131851895
+        },
+        "field_spike": {
+          "auroc": 0.78,
+          "auprc": 0.7899443716076578
+        },
+        "pulse_dropout": {
+          "auroc": 0.66,
+          "auprc": 0.6442189305792246
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      }
+    },
+    "tail_mean": {
+      "reservoir_predictive": {
+        "atom_loss": {
+          "auroc": 0.8483333333333334,
+          "auprc": 0.8278219421579901
+        },
+        "drift": {
+          "auroc": 0.44166666666666665,
+          "auprc": 0.37344906889296237
+        },
+        "field_spike": {
+          "auroc": 0.7616666666666667,
+          "auprc": 0.7282229121790649
+        },
+        "pulse_dropout": {
+          "auroc": 0.665,
+          "auprc": 0.6121068836746176
+        },
+        "readout_burst": {
+          "auroc": 0.9633333333333334,
+          "auprc": 0.9738095238095238
+        }
+      },
+      "raw_ridge": {
+        "atom_loss": {
+          "auroc": 0.8716666666666667,
+          "auprc": 0.8501932990756519
+        },
+        "drift": {
+          "auroc": 0.43666666666666665,
+          "auprc": 0.3698912571404619
+        },
+        "field_spike": {
+          "auroc": 0.7716666666666666,
+          "auprc": 0.782857863994268
+        },
+        "pulse_dropout": {
+          "auroc": 0.6583333333333333,
+          "auprc": 0.6534995176769398
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      },
+      "raw_mlp": {
+        "atom_loss": {
+          "auroc": 0.855,
+          "auprc": 0.8471742212036331
+        },
+        "drift": {
+          "auroc": 0.4266666666666667,
+          "auprc": 0.36673478616967264
+        },
+        "field_spike": {
+          "auroc": 0.7783333333333333,
+          "auprc": 0.7943607925156623
+        },
+        "pulse_dropout": {
+          "auroc": 0.665,
+          "auprc": 0.6613052039806699
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      }
+    },
+    "cusum_max": {
+      "reservoir_predictive": {
+        "atom_loss": {
+          "auroc": 0.7283333333333334,
+          "auprc": 0.7376018099547512
+        },
+        "drift": {
+          "auroc": 0.4225,
+          "auprc": 0.380952380952381
+        },
+        "field_spike": {
+          "auroc": 0.7225,
+          "auprc": 0.6919441540571573
+        },
+        "pulse_dropout": {
+          "auroc": 0.5666666666666667,
+          "auprc": 0.5072086247086247
+        },
+        "readout_burst": {
+          "auroc": 0.9675,
+          "auprc": 0.97
+        }
+      },
+      "raw_ridge": {
+        "atom_loss": {
+          "auroc": 0.7975,
+          "auprc": 0.8013558663558663
+        },
+        "drift": {
+          "auroc": 0.4066666666666667,
+          "auprc": 0.3740384615384616
+        },
+        "field_spike": {
+          "auroc": 0.755,
+          "auprc": 0.7571014492753623
+        },
+        "pulse_dropout": {
+          "auroc": 0.665,
+          "auprc": 0.6234142899584076
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      },
+      "raw_mlp": {
+        "atom_loss": {
+          "auroc": 0.8375,
+          "auprc": 0.8370571308036089
+        },
+        "drift": {
+          "auroc": 0.3933333333333333,
+          "auprc": 0.35742518351214003
+        },
+        "field_spike": {
+          "auroc": 0.7741666666666667,
+          "auprc": 0.7792318823912753
+        },
+        "pulse_dropout": {
+          "auroc": 0.6683333333333333,
+          "auprc": 0.6296450938278297
+        },
+        "readout_burst": {
+          "auroc": 1.0,
+          "auprc": 1.0
+        }
+      }
+    }
+  },
+  "trace_criticality_metrics": {
+    "max": {
+      "reservoir_predictive": {
+        "low": {
+          "auroc": 0.7807017543859649,
+          "auprc": 0.9301470634179111
+        },
+        "mid": {
+          "auroc": 0.6171875,
+          "auprc": 0.847818573210941
+        },
+        "high": {
+          "auroc": 0.8388888888888889,
+          "auprc": 0.9706037782116215
+        }
+      },
+      "raw_ridge": {
+        "low": {
+          "auroc": 0.8070175438596491,
+          "auprc": 0.9398549581174209
+        },
+        "mid": {
+          "auroc": 0.6588541666666666,
+          "auprc": 0.8717620591682653
+        },
+        "high": {
+          "auroc": 0.8833333333333333,
+          "auprc": 0.9788641839216552
+        }
+      },
+      "raw_mlp": {
+        "low": {
+          "auroc": 0.8004385964912281,
+          "auprc": 0.9360242887920671
+        },
+        "mid": {
+          "auroc": 0.6536458333333334,
+          "auprc": 0.8714504473588829
+        },
+        "high": {
+          "auroc": 0.8833333333333333,
+          "auprc": 0.9793143873130351
+        }
+      }
+    },
+    "topk_mean": {
+      "reservoir_predictive": {
+        "low": {
+          "auroc": 0.793859649122807,
+          "auprc": 0.9322094657212637
+        },
+        "mid": {
+          "auroc": 0.6197916666666666,
+          "auprc": 0.8486896532686939
+        },
+        "high": {
+          "auroc": 0.8333333333333334,
+          "auprc": 0.9693730089808522
+        }
+      },
+      "raw_ridge": {
+        "low": {
+          "auroc": 0.793859649122807,
+          "auprc": 0.9332841046726438
+        },
+        "mid": {
+          "auroc": 0.6640625,
+          "auprc": 0.8718762910597806
+        },
+        "high": {
+          "auroc": 0.8888888888888888,
+          "auprc": 0.9801462352037065
+        }
+      },
+      "raw_mlp": {
+        "low": {
+          "auroc": 0.7675438596491229,
+          "auprc": 0.9236044565646195
+        },
+        "mid": {
+          "auroc": 0.6614583333333334,
+          "auprc": 0.8697577263331927
+        },
+        "high": {
+          "auroc": 0.8833333333333333,
+          "auprc": 0.9793143873130351
+        }
+      }
+    },
+    "tail_mean": {
+      "reservoir_predictive": {
+        "low": {
+          "auroc": 0.7587719298245614,
+          "auprc": 0.9215645921318538
+        },
+        "mid": {
+          "auroc": 0.71875,
+          "auprc": 0.8857501291906779
+        },
+        "high": {
+          "auroc": 0.8444444444444444,
+          "auprc": 0.9715483583228682
+        }
+      },
+      "raw_ridge": {
+        "low": {
+          "auroc": 0.75,
+          "auprc": 0.922786103425675
+        },
+        "mid": {
+          "auroc": 0.7109375,
+          "auprc": 0.8895819547597176
+        },
+        "high": {
+          "auroc": 0.8888888888888888,
+          "auprc": 0.9799725583058917
+        }
+      },
+      "raw_mlp": {
+        "low": {
+          "auroc": 0.7192982456140351,
+          "auprc": 0.9102862788691911
+        },
+        "mid": {
+          "auroc": 0.7421875,
+          "auprc": 0.9009818631139292
+        },
+        "high": {
+          "auroc": 0.8833333333333333,
+          "auprc": 0.9791407104152203
+        }
+      }
+    },
+    "cusum_max": {
+      "reservoir_predictive": {
+        "low": {
+          "auroc": 0.6447368421052632,
+          "auprc": 0.8294736842105264
+        },
+        "mid": {
+          "auroc": 0.59375,
+          "auprc": 0.8410435901789466
+        },
+        "high": {
+          "auroc": 0.8833333333333333,
+          "auprc": 0.971594356261023
+        }
+      },
+      "raw_ridge": {
+        "low": {
+          "auroc": 0.7105263157894737,
+          "auprc": 0.8610526315789473
+        },
+        "mid": {
+          "auroc": 0.6640625,
+          "auprc": 0.8666666945623576
+        },
+        "high": {
+          "auroc": 0.9,
+          "auprc": 0.9797999148573862
+        }
+      },
+      "raw_mlp": {
+        "low": {
+          "auroc": 0.7960526315789473,
+          "auprc": 0.9146389166812506
+        },
+        "mid": {
+          "auroc": 0.66015625,
+          "auprc": 0.8661679784067555
+        },
+        "high": {
+          "auroc": 0.8833333333333333,
+          "auprc": 0.9797999148573862
+        }
+      }
+    }
+  },
+  "positive_prevalence": {
+    "trace": 0.7692307692307693,
+    "window": 0.734065934065934
+  }
+}

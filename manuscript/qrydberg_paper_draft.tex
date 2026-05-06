@@ -1,0 +1,241 @@
+\documentclass[fleqn,10pt]{wlscirep}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{hyperref}
+
+\title{Quantum-Perceptron-Structured Reservoirs for Anomaly Detection in Rydberg Phase-Transition Time Series}
+
+\author[1,*]{First Author}
+\author[1]{Second Author}
+\author[2]{Third Author}
+\affil[1]{Affiliation, department, city, postcode, country}
+\affil[2]{Affiliation, department, city, postcode, country}
+\affil[*]{corresponding.author@email.example}
+
+\begin{abstract}
+Programmable Rydberg atom arrays provide a natural platform for studying strongly interacting quantum matter near ordering transitions, but experimental operation in these regimes is also sensitive to control drifts, pulse defects, atom loss, and measurement corruption. We present a physics-grounded anomaly-detection framework based on a quantum-perceptron-structured quantum reservoir (QP-QRC) tailored to Rydberg phase-transition time series. The architecture repurposes the multi-output quantum perceptron construction into a fixed, windowed reservoir in which experimentally accessible observables are injected as control-dependent phases, evolved under a Rydberg-inspired interacting Hamiltonian, and read out with lightweight classical detectors. We introduce a synthetic benchmark with anomaly families motivated by realistic experimental failure modes and evaluate predictive and one-class detectors on window- and trace-level tasks. Across five random seeds, the best-performing configuration---a predictive detector with tail-mean trace aggregation---achieves a mean window-level AUROC of 0.7155 and a mean trace-level AUROC of 0.7601, with strongest detection for readout bursts, atom loss, and field spikes, moderate performance on pulse dropout, and weaker sensitivity to slow drift. To assess experimental relevance, we transfer the trained model to public Aquila-derived bitstring data and show that, after within-domain calibration, the predictive score yields a coherent ranking aligned with experimental control-parameter variation. These results position QP-structured reservoirs as a promising route for experiment-facing diagnostics in neutral-atom quantum simulators while highlighting the importance of domain calibration and drift-aware modeling.
+\end{abstract}
+
+\begin{document}
+\flushbottom
+\maketitle
+\thispagestyle{empty}
+
+\section*{Introduction}
+Programmable neutral-atom arrays based on Rydberg excitation have emerged as a leading platform for analog quantum simulation and increasingly for digital quantum information processing because they combine strong, tunable interactions with geometric flexibility and site-resolved readout \cite{Henriet2020NeutralAtoms,Anand2024DualSpecies}. These capabilities have enabled landmark studies of nonequilibrium critical dynamics, quantum optimization, and strongly correlated phases, including the quantum Kibble--Zurek mechanism in one-dimensional chains \cite{Keesling2019QKZM}, phase-diagram mapping in two-dimensional arrays of up to 256 atoms \cite{Ebadi2021Phases256}, quantum optimization on graphs encoded by blockade constraints \cite{Ebadi2022MIS}, and the recent observation of floating phases and quantum coarsening in ladder and two-dimensional geometries \cite{Zhang2025Floating,Manovitz2025Coarsening}. As Rydberg hardware matures, the same interaction-rich regime that makes these devices scientifically useful also creates a practical need for diagnostics that can detect control errors, device drift, atom loss, and measurement corruption without requiring dense manual labeling.
+
+The machine-learning literature on phase discovery provides useful starting points but does not yet solve this diagnostics problem in a Rydberg-native way. Unsupervised and weakly supervised strategies have been used to identify phase boundaries and latent order parameters from many-body data, including deep anomaly detection \cite{Kottmann2020DeepAD}, unsupervised latent-space methods based on variational autoencoders \cite{Wetzel2017VAE}, Siamese neural networks applied directly to Rydberg phase diagrams \cite{Patel2022SNN}, and probabilistic variational autoencoders that recover interpretable latent structure from experimental Rydberg data \cite{Schoulepnikoff2025PVAE}. However, these works are primarily framed as phase discovery or representation learning. They do not address the experimentally motivated task considered here: detecting off-nominal behavior in a time series generated while a Rydberg system is ramped or quenched through a transition region.
+
+At the same time, quantum machine learning on neutral-atom hardware has progressed along two partly separate lines. The first is quantum reservoir computing (QRC), in which a fixed interacting quantum system is used as a nonlinear temporal feature map and only a classical readout is trained. A Rydberg implementation of this idea was introduced by Araiza Bravo \emph{et al.}, who showed that arrays of Rydberg atoms can function as quantum reservoirs for temporal processing tasks \cite{Bravo2022RydbergQRC}. The second line is the recent development of Rydberg-native quantum perceptrons (QPs), including multi-output generalizations for phase classification and entanglement classification \cite{Agarwal2024QP}. The central idea of the present work is to combine these two directions: we repurpose the multi-output QP architecture into a \emph{reservoir regime}, keeping the internal dynamics fixed while training only a lightweight classical readout for anomaly scoring.
+
+This design choice is motivated by both physics and practice. From the physics side, ordering transitions and near-critical regimes amplify susceptibility to perturbations, which should enhance the detectability of certain anomalies while also increasing intrinsic fluctuations. From the experimental side, Rydberg measurements are often destructive and repeated-shot estimates of observables such as excitation density and short-range correlators are more natural than continuously monitored trajectories. We therefore formulate anomaly detection as a windowed time-series problem whose inputs are experimentally accessible observables extracted from repeated snapshot measurements. The resulting feature extractor is a QP-structured, windowed Rydberg reservoir that preserves a direct connection to Rydberg-native Hamiltonian control while avoiding the optimization overhead of training deep quantum circuits.
+
+The contributions of this work are fourfold. First, we define a physically grounded anomaly-detection benchmark for Rydberg phase-transition time series with anomaly families chosen to mirror experimentally plausible faults: calibration drift, field spikes, pulse dropout, atom loss, and readout bursts. Second, we introduce a QP-structured reservoir architecture that bridges Rydberg quantum perceptrons and reservoir computing. Third, we evaluate predictive and one-class detectors on synthetic data and show that the predictive readout is robust across random seeds and clearly outperforms simple one-class baselines. Finally, we establish a public-data validation path using Aquila-derived bitstring data released on Zenodo \cite{Aquila2025Zenodo,Meurice2025Zenodo}, showing that within-domain calibration yields a coherent score ordering aligned with experimental control parameters. Our emphasis throughout is not on claiming universal anomaly-detection superiority, but on constructing a transparent, experimentally motivated workflow that can serve as a basis for future quantum diagnostic tools.
+
+\section*{Results}
+\subsection*{Problem setup and architecture overview}
+We consider a Rydberg-Ising-type system driven through a finite-size precursor of an ordering transition. At each time step $t_k$, repeated destructive measurements produce a vector of observables
+\begin{equation}
+\mathbf{x}_k = \big(n(t_k),\, S(k^{\ast},t_k),\, C_1(t_k),\, C_2(t_k)\big),
+\end{equation}
+where $n$ is the excitation density, $S(k^{\ast},t)$ is a structure-factor proxy at an ordering wavevector, and $C_1,C_2$ are short-range correlators. Sliding windows of length $L$ are injected into a fixed QP-structured reservoir through control-dependent phases on $N_{\mathrm{in}}$ input atoms, followed by fixed interacting evolution on $N_{\mathrm{out}}$ output atoms. The reservoir produces a stepwise feature vector comprising output-site $Z$ and $X$ expectations together with pairwise $ZZ$ correlators. The feature dimension in the final configuration is 80 for the Aquila transfer setup and 200 for the synthetic benchmark, depending on the number of outputs and windowed feature stacking. The trained component is a classical readout: a multi-horizon ridge predictor for the main method, plus Gaussian, PCA--Mahalanobis, Isolation Forest, and one-class SVM baselines.
+
+A schematic of the pipeline is shown in Fig.~\ref{fig:pipeline}. The key design principle is that the reservoir is \emph{QP-structured} rather than generic: the input/output partition, measurement layer, and Rydberg-native couplings are inherited from the multi-output quantum-perceptron construction \cite{Agarwal2024QP}, while the training protocol follows the fixed-dynamics philosophy of quantum reservoir computing \cite{Bravo2022RydbergQRC}.
+
+\begin{figure}[ht]
+\centering
+\fbox{\rule{0pt}{2.15in}\rule{0.93\linewidth}{0pt}}
+\caption{Placeholder for the end-to-end workflow. Suggested content: synthetic trace generation under a Rydberg-Ising Hamiltonian; anomaly injection; sliding-window encoding into the QP-structured reservoir; feature extraction from output observables; predictive and one-class scoring; and transfer to public Aquila-derived data.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection*{Synthetic benchmark design}
+The synthetic benchmark contains normal traces and anomalous traces generated from the same basic Rydberg-inspired simulation stack. Normal traces are sampled from a noisily measured ramp across the transition region. Anomalous traces are constructed by injecting one of five fault types after an onset time: calibration drift, field spike, pulse dropout, atom loss, or readout burst. The detector is trained using only normal windows, and anomaly labels are used exclusively for evaluation. This formulation follows the realistic laboratory setting in which abundant labeled faults are unavailable but normal operating data can be collected repeatedly.
+
+The final benchmark configuration used for the corrected multiseed study is summarized in Table~\ref{tab:config}. It uses strong anomaly severity, a window length of 10, five reservoir outputs, two prediction horizons, appended temporal deltas, and a predictive detector with mixed level/delta loss ($\delta$-mix = 0.65). This configuration was selected because it yielded the best compromise between window-level discrimination and stable trace-level aggregation after correcting a tie-handling bug in the AUROC computation.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Component & Final configuration \\
+\midrule
+Trace simulator & 6 sites, 18 steps, $\Delta/\Omega$ ramp from $-1.8$ to $1.8$ \\
+Noise model & 128 shots, readout error $p=0.01$, no measurement loss \\
+Reservoir & $N_{\mathrm{in}}=3$, $N_{\mathrm{out}}=5$, $\tau=0.2$ \\
+Windowing & Length 10, stride 1, horizons $(1,2)$, appended deltas \\
+Predictive detector & Ridge predictor, level+delta mode, $\delta$-mix = 0.65 \\
+Trace aggregators & max, top-$k$ mean, tail mean, CUSUM \\
+Training set & 60 normal traces \\
+Test set & 30 normal + 100 anomalous traces (20 per type) \\
+Primary reporting metric & Predictive tail-mean trace AUROC \\
+\bottomrule
+\end{tabular}
+\caption{Final benchmark configuration used for the corrected v42 multiseed study.}
+\label{tab:config}
+\end{table}
+
+\subsection*{Multiseed synthetic performance}
+The synthetic benchmark results establish the predictive QP-QRC detector as the main method. Across five random seeds (3, 11, 19, 27, 35), the mean predictive window-level AUROC is $0.7155 \pm 0.0218$, with a corresponding AUPRC of $0.8777 \pm 0.0119$. At the trace level, the predictive detector achieves mean AUROCs of $0.7516 \pm 0.0277$ for max aggregation, $0.7601 \pm 0.0393$ for tail-mean aggregation, and $0.7330 \pm 0.0351$ for CUSUM aggregation. Tail-mean aggregation is therefore the most reliable summary statistic for the final paper configuration. The small dispersion across seeds shows that the detector is not relying on a single favorable initialization.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Metric & Mean AUROC & Std & Min & Max \\
+\midrule
+Predictive window & 0.7155 & 0.0218 & 0.6923 & 0.7485 \\
+Predictive trace max & 0.7516 & 0.0277 & 0.7067 & 0.7820 \\
+Predictive trace tail mean & 0.7601 & 0.0393 & 0.7127 & 0.8297 \\
+Predictive trace CUSUM & 0.7330 & 0.0351 & 0.6815 & 0.7897 \\
+\bottomrule
+\end{tabular}
+\caption{Corrected multiseed predictive performance for the final v42 configuration. Tail-mean aggregation provides the strongest overall trace-level performance.}
+\label{tab:multiseed}
+\end{table}
+
+One-class baselines remain substantially weaker than the predictive readout in the final corrected runs. In the representative seed-3 run, Gaussian, PCA--Mahalanobis, Isolation Forest, and one-class SVM window-level AUROCs lie between 0.489 and 0.571, whereas the predictive detector reaches 0.6923 \cite{Aquila2025Zenodo}. More importantly, the predictive detector remains the only method that consistently combines nontrivial window-level discrimination with interpretable per-anomaly behavior across seeds.
+
+\subsection*{Anomaly-type dependence and limitations}
+The anomaly taxonomy reveals where the model is already effective and where further methodological work is needed. Under the primary trace-level tail-mean metric, mean AUROCs across the five seeds are $0.9620 \pm 0.0461$ for readout bursts, $0.7853 \pm 0.0653$ for atom loss, $0.7840 \pm 0.0326$ for field spikes, and $0.7360 \pm 0.0541$ for pulse dropout. By contrast, the mean AUROC for drift is only $0.5330 \pm 0.0966$, which indicates weak and seed-sensitive detection of slow calibration drift. Thus, the present architecture already supports a strong claim for abrupt or persistent faults but not yet a strong claim for subtle drift detection.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Anomaly type & Mean AUROC & Std & Min & Max \\
+\midrule
+Readout burst & 0.9620 & 0.0461 & 0.8733 & 1.0000 \\
+Atom loss & 0.7853 & 0.0653 & 0.6600 & 0.8483 \\
+Field spike & 0.7840 & 0.0326 & 0.7517 & 0.8300 \\
+Pulse dropout & 0.7360 & 0.0541 & 0.6650 & 0.8217 \\
+Drift & 0.5330 & 0.0966 & 0.4300 & 0.6967 \\
+\bottomrule
+\end{tabular}
+\caption{Predictive tail-mean trace AUROC by anomaly type across five seeds. The detector is strongest for abrupt or persistent faults and weakest for slow drift.}
+\label{tab:anomalybreakdown}
+\end{table}
+
+This weakness is physically understandable. Drift does not necessarily generate large local forecast residuals at a single time step; instead, it can remain partially aligned with the expected direction of evolution. In the current model, temporal differencing and multi-horizon prediction improve performance relative to earlier prototypes, but the residual representation is still not explicitly optimized for monotonic low-frequency deformation. A natural follow-up is to combine the present reservoir features with explicit detrending, sequential change-point statistics, or drift-specific auxiliary losses.
+
+\subsection*{Criticality dependence}
+The final multiseed runs also show a consistent dependence on criticality binning. In representative seeds, high-criticality bins tend to support the strongest predictive AUROCs, with the tail-mean and max aggregators both outperforming mid-criticality bins. The effect is not completely uniform across all seeds and aggregators, but the trend is consistent with the central physical hypothesis of the project: near-transition regimes amplify sensitivity to perturbations while preserving enough temporal structure for a predictive detector to exploit. Because the number of traces per criticality bin is still limited, we treat this as a suggestive mechanism result rather than a finalized scaling claim. Figure~\ref{fig:criticality} should therefore present both AUROC and uncertainty bars across seeds.
+
+\begin{figure}[ht]
+\centering
+\fbox{\rule{0pt}{2.0in}\rule{0.93\linewidth}{0pt}}
+\caption{Placeholder for a criticality-binned performance plot. Suggested content: predictive max and tail-mean AUROC versus low/mid/high criticality bins, with seed-wise scatter or mean $\pm$ standard deviation.}
+\label{fig:criticality}
+\end{figure}
+
+\subsection*{Transfer to public Aquila-derived data}
+To assess experimental relevance, we constructed pseudo-traces from publicly released Aquila-related bitstring datasets on Zenodo \cite{Aquila2025Zenodo,Meurice2025Zenodo}. A direct zero-shot comparison between synthetic-normal calibration scores and real-data scores produced a trivial result: all 13 real traces lay at the 100th percentile relative to the synthetic normal pool, indicating substantial domain shift rather than genuine anomaly detection. We therefore recalibrated within the Aquila domain itself by selecting the four lowest predictive tail-mean records as a reference pool and ranking the remaining traces via robust $z$-scores and within-domain percentiles.
+
+After this within-domain calibration, a clear and physically interpretable ordering emerges. The highest-scoring records are all from the Fig.~12 subset at $R_b/a = 3.0$ and $\Delta/\Omega = 3.5$ for $L=10,8,6$ (records 17, 14, and 20). These are followed by the corresponding $R_b/a = 2.35$ records (16, 13, and 19). The lowest-scoring Fig.~12 records are precisely the $R_b/a = 2.0$ cases (18, 12, and 15), which form most of the reference pool. Thus, the transferred predictive score yields a monotonic ordering with respect to a meaningful control parameter rather than a random ranking.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llllll}
+\toprule
+Rank & Source & ID & $L$ & $R_b/a$ & Composite score \\
+\midrule
+1 & fig12 & 17 & 10 & 3.0 & 29.94 \\
+2 & fig12 & 14 & 8 & 3.0 & 27.74 \\
+3 & fig12 & 20 & 6 & 3.0 & 26.96 \\
+4 & fig12 & 16 & 10 & 2.35 & 10.21 \\
+5 & fig12 & 13 & 8 & 2.35 & 9.78 \\
+6 & fig7 & shot1000 & 6 & --- & 9.41 \\
+\bottomrule
+\end{tabular}
+\caption{Top-ranked Aquila-derived records after within-domain calibration. The ranking is aligned with control-parameter variation rather than random fluctuations. Composite scores are robust-score summaries of tail, max, and CUSUM predictive statistics relative to the lowest-scoring Aquila reference pool.}
+\label{tab:aquila}
+\end{table}
+
+This transfer experiment should not be interpreted as labeled anomaly detection on experimental data, because the public dataset does not provide explicit fault labels. Rather, it demonstrates that the synthetic-trained predictive detector, once recalibrated within the target domain, induces a coherent experimental ranking aligned with control-parameter shifts. In practice, that makes the Aquila result a \emph{reality-check transfer experiment}: it verifies that the learned score is not merely an artifact of the synthetic benchmark, but instead remains sensitive to structured changes in public hardware-generated bitstring data.
+
+\begin{figure}[ht]
+\centering
+\fbox{\rule{0pt}{2.0in}\rule{0.93\linewidth}{0pt}}
+\caption{Placeholder for the Aquila transfer figure. Suggested content: within-Aquila predictive score versus $R_b/a$, with separate curves or markers for $L=6,8,10$, showing that the score increases monotonically from $R_b/a=2.0$ to $2.35$ to $3.0$ in the Fig.~12 subset.}
+\label{fig:aquila}
+\end{figure}
+
+\section*{Discussion}
+We have introduced and benchmarked a QP-structured quantum reservoir for anomaly detection in Rydberg phase-transition time series. The method inherits its architecture from multi-output quantum perceptrons while operating in a reservoir regime, thereby combining a hardware-aligned quantum feature map with the training efficiency of classical readouts. The main empirical conclusion is that predictive anomaly scoring is the most effective strategy in the present setting. It is robust across seeds, performs best with tail-mean trace aggregation, and shows strong sensitivity to readout bursts, atom loss, and field spikes. These results support the use of QP-structured reservoirs as compact, interpretable diagnostics for abrupt and persistent experimental faults.
+
+The current limitations are equally informative. First, one-class density models do not yet provide a competitive or stable alternative to predictive scoring in the present feature space. Second, and more importantly, slow calibration drift remains difficult to detect reliably. This is not a failure of the overall approach so much as a sign that the anomaly representation must be better matched to the fault class: predictive residuals are naturally sensitive to abrupt deviations and persistent structural changes, but less so to low-frequency deformations that remain partly consistent with the system's nominal direction of evolution. Future work should therefore integrate explicit detrending, change-point objectives, or low-frequency decomposition into the detector.
+
+The public-data validation clarifies the right role of experimental transfer in this project. A direct synthetic-to-experimental percentile comparison is too strict because of domain shift. However, once a small within-domain reference pool is used, the predictive score remains meaningful and produces a consistent experimental ordering aligned with control parameters in Aquila-derived data. This suggests a practical deployment strategy for future experiments: use synthetic data to design the architecture and pretrain detector behavior, then calibrate the score on a small pool of trusted experimental runs before ranking new data. Such a hybrid synthetic--experimental workflow is particularly natural for neutral-atom systems, where realistic simulators exist but calibration details and shot-level imperfections can vary substantially across platforms and settings.
+
+From a broader perspective, the present work contributes to a growing effort to make quantum machine-learning tools more native to the physical systems they analyze. Rather than treating the quantum substrate as a generic black-box model, we explicitly build the reservoir from a Rydberg-mapped perceptron architecture and validate it against the operating modes of programmable neutral-atom arrays. This system-specific design, combined with a realistic anomaly taxonomy and transparent performance reporting, makes the framework well suited for future studies on experimental diagnostics, online monitoring, and possibly feedback-based control in neutral-atom quantum simulators.
+
+\section*{Methods}
+\subsection*{Rydberg-inspired time-series generator}
+Synthetic traces are generated from a small exact simulator of a one-dimensional Rydberg-Ising chain,
+\begin{equation}
+H(t) = \sum_{i=1}^{N}\left[\frac{\Omega(t)}{2}\sigma_i^x - \Delta(t) n_i\right] + \sum_{i<j} \frac{C_6}{|i-j|^6} n_i n_j,
+\end{equation}
+with $n_i=(1+\sigma_i^z)/2$. For the final benchmark, $N=6$, the evolution length is 18 time steps, and the control parameters are ramped linearly from $\Delta=-1.8$ to $\Delta=1.8$ at fixed $\Omega=1.0$. At each step we evolve the state under the instantaneous Hamiltonian, sample bitstrings from the measurement distribution, and estimate a four-dimensional observable vector $(n,S,C_1,C_2)$ from repeated shots. The simulator includes shot noise, readout errors, and optional measurement loss. A criticality proxy is computed from the maximum absolute derivative of the structure-factor channel across the trace.
+
+\subsection*{Physics-motivated anomaly taxonomy}
+We define five anomaly families, each chosen to mimic a plausible experimental failure mode:
+\begin{enumerate}
+\item \textbf{Calibration drift}: a gradual additive perturbation to the detuning after the anomaly onset.
+\item \textbf{Field spike}: a sudden detuning jump after the anomaly onset.
+\item \textbf{Pulse dropout}: a multiplicative reduction of the Rabi drive over a finite duration.
+\item \textbf{Atom loss}: permanent removal of one site from the effective interaction graph.
+\item \textbf{Readout burst}: temporary increase in readout error and simultaneous shot-count reduction.
+\end{enumerate}
+Severity is controlled by ranges for drift rate, jump magnitude, dropout fraction, duration, and readout corruption. Training traces are always normal. Test traces contain both normal and anomalous instances, with labels used only for evaluation.
+
+\subsection*{Windowing and targets}
+Each trace is converted into overlapping windows of length $L=10$ with stride 1. For a window ending at time $t$, the model predicts both future levels and future deltas at horizons 1 and 2. The input window is optionally augmented by first differences so that each time step contains both observable values and local temporal changes. This produces an input dimension of 8 per time step and, after stepwise reservoir measurement, a 200-dimensional feature vector for the final benchmark setting.
+
+\subsection*{QP-structured reservoir architecture}
+The reservoir contains $N_{\mathrm{in}}$ input atoms and $N_{\mathrm{out}}$ output atoms, for a total Hilbert-space dimension $2^{N_{\mathrm{in}}+N_{\mathrm{out}}}$. A window element $\mathbf{x}_\ell$ is injected through control-dependent phases on the input atoms,
+\begin{equation}
+U_{\mathrm{inj}}(\mathbf{x}_\ell) = \exp\left[-i\sum_{j \in \mathcal{I}} \theta_j(\mathbf{x}_\ell) Z_j\right],
+\qquad
+\theta_j(\mathbf{x}_\ell)=\mathbf{w}_j^\top \mathbf{x}_\ell + b_j,
+\end{equation}
+where $\mathbf{w}_j$ and $b_j$ are fixed random encoder parameters. The injected state is then evolved under a fixed Hamiltonian on the output subsystem,
+\begin{equation}
+U_{\mathrm{dyn}} = \exp(-i H_{\mathrm{res}} \tau),
+\end{equation}
+where $H_{\mathrm{res}}$ includes output-site transverse drive, output detuning, and fixed input--output couplings inspired by the multi-output perceptron mapping. At each step we measure output-site $\langle Z_o \rangle$, $\langle X_o \rangle$, and pairwise $\langle Z_o Z_{o'} \rangle$ correlators. For $N_{\mathrm{out}}=5$, this yields 20 features per time step and 200 features per 10-step window.
+
+\subsection*{Predictive and one-class detectors}
+The primary detector is a multi-horizon ridge predictor trained on normal windows only. It predicts both future levels and future deltas, and combines the resulting whitened residuals into a single predictive anomaly score. Let $\mathbf{f}_t$ denote the reservoir feature vector for window $t$, and let $\hat{\mathbf{y}}^{(\mathrm{level})}_t$ and $\hat{\mathbf{y}}^{(\mathrm{delta})}_t$ be the ridge predictions for future levels and deltas. The predictive score is a weighted sum of normalized squared residuals, with the final benchmark using level/delta mixture weight 0.65 in favor of delta prediction.
+
+For comparison, we also fit four one-class models on the same normal training features: a single Gaussian model, PCA--Mahalanobis distance, Isolation Forest, and one-class SVM. These baselines use the identical reservoir features and differ only in their scoring rule.
+
+\subsection*{Trace aggregation and metrics}
+Window-level scores are smoothed within each trace using a moving average of width 3. Trace-level scores are then constructed by one of four aggregation strategies: maximum, top-$k$ mean, tail mean, and CUSUM. After correcting the AUROC implementation to account properly for ties, the most reliable overall trace metric is the tail-mean predictive score. We therefore use window-level AUROC/AUPRC and trace-level predictive tail-mean AUROC/AUPRC as the primary reported metrics, while still reporting the other aggregators for completeness.
+
+The final multiseed study uses five seeds. Aggregate performance is summarized by mean, standard deviation, minimum, and maximum across seeds. Per-anomaly metrics are computed by comparing each anomaly family against the normal traces only, so that the reported AUROC reflects binary discrimination between nominal behavior and a specific fault class.
+
+\subsection*{Aquila-derived transfer pipeline}
+The public-data transfer experiments use Aquila-related datasets released on Zenodo \cite{Aquila2025Zenodo,Meurice2025Zenodo}. We parse count dictionaries from the nested archives, reconstruct empirical bitstring distributions, and form pseudo-traces by bootstrapping repeated subsets of shots into blocks. Each block is converted into the same observable vector used in the synthetic benchmark. The synthetic-trained predictive detector is then applied to these pseudo-traces. Because direct synthetic-to-experimental percentile comparison is dominated by domain shift, we perform an additional within-domain calibration by selecting the four lowest-scoring Aquila traces as a reference pool and computing robust $z$-scores and within-domain percentiles relative to that pool. The resulting ranking is used only as a transfer validation and not as supervised anomaly classification.
+
+\subsection*{Implementation notes and reproducibility}
+The final code path is implemented in the v42 benchmark engine together with dedicated multiseed, transfer, and within-domain calibration scripts. The corrected multiseed summary, public-data transfer ranking, and within-domain calibration outputs are reported in the main text. Because no final figures are included in the present draft, the manuscript currently uses placeholder figure panels with captions describing the intended content. The paper can therefore be compiled immediately and upgraded incrementally as plots, flowcharts, and final tables are added.
+
+\bibliography{qrydberg_refs}
+
+\section*{Acknowledgements}
+This draft intentionally leaves funding and institutional acknowledgements as placeholders until the author list and grant information are finalized.
+
+\section*{Author contributions statement}
+First Author conceived the project. First Author and Second Author designed the methodology. First Author implemented the simulation and analysis code. All authors interpreted the results and contributed to writing and revising the manuscript.
+
+\section*{Additional information}
+\textbf{Competing interests:} The authors declare no competing interests.
+
+\end{document}

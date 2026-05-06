@@ -1,0 +1,14 @@
+source,id,L,Rb_by_a,delta_by_omega,within_aquila_composite_score,reference_pool_member
+fig12,17,10,3.0,3.5,29.93557458174913,False
+fig12,14,8,3.0,3.5,27.735523843441506,False
+fig12,20,6,3.0,3.5,26.95953700918353,False
+fig12,16,10,2.35,3.5,10.206126283600016,False
+fig12,13,8,2.35,3.5,9.776540583215517,False
+fig7,0_Aquila_initstate_corrected_countdict_shot1000,6,,,9.405840948436275,False
+fig12,19,6,2.35,3.5,9.233682757056165,False
+fig7,0_Aquila_initstate_corrected_countdict_shot3000,6,,,9.006488378892373,False
+fig7,0_Aquila_initstate_corrected_countdict_shot2000,6,,,8.852576965089456,False
+fig7,0_Aquila_initstate_corrected_countdict_shot4000,6,,,8.563691505777566,True
+fig12,15,10,2.0,3.5,0.5106731734851284,True
+fig12,12,8,2.0,3.5,-0.5106731734851284,True
+fig12,18,6,2.0,3.5,-0.838308345468062,True

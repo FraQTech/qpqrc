@@ -1,0 +1,69 @@
+{
+  "sweep": "window_length",
+  "rows": [
+    {
+      "value": 6,
+      "window_predictive": {
+        "auroc": 0.6598042910058849,
+        "auprc": 0.7370235434692018
+      },
+      "trace_predictive_max": {
+        "auroc": 0.721,
+        "auprc": 0.9085781680328144
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8346666666666667,
+        "auprc": 0.8891713362821795
+      },
+      "feature_dim": 120
+    },
+    {
+      "value": 8,
+      "window_predictive": {
+        "auroc": 0.6718334013883218,
+        "auprc": 0.8079873957115304
+      },
+      "trace_predictive_max": {
+        "auroc": 0.7176666666666667,
+        "auprc": 0.9070739152453443
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8326666666666667,
+        "auprc": 0.8882309324966834
+      },
+      "feature_dim": 160
+    },
+    {
+      "value": 10,
+      "window_predictive": {
+        "auroc": 0.6922662938585639,
+        "auprc": 0.8701309560063839
+      },
+      "trace_predictive_max": {
+        "auroc": 0.7066666666666667,
+        "auprc": 0.9039673911453839
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8356666666666667,
+        "auprc": 0.8978040526582142
+      },
+      "feature_dim": 200
+    },
+    {
+      "value": 12,
+      "window_predictive": {
+        "auroc": 0.7004266666666666,
+        "auprc": 0.8992340920459301
+      },
+      "trace_predictive_max": {
+        "auroc": 0.7033333333333334,
+        "auprc": 0.9029767450016492
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8843333333333333,
+        "auprc": 0.8829017893025005
+      },
+      "feature_dim": 240
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "sweep": "severity",
+  "rows": [
+    {
+      "value": "mild",
+      "window_predictive": {
+        "auroc": 0.6062328349099786,
+        "auprc": 0.8383772164805325
+      },
+      "trace_predictive_max": {
+        "auroc": 0.6216666666666667,
+        "auprc": 0.8686806523908366
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8016666666666666,
+        "auprc": 0.8508177506675262
+      },
+      "feature_dim": 200
+    },
+    {
+      "value": "medium",
+      "window_predictive": {
+        "auroc": 0.6500037115850943,
+        "auprc": 0.8495210182410341
+      },
+      "trace_predictive_max": {
+        "auroc": 0.6673333333333333,
+        "auprc": 0.8834892499401472
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8133333333333334,
+        "auprc": 0.8631085035888894
+      },
+      "feature_dim": 200
+    },
+    {
+      "value": "strong",
+      "window_predictive": {
+        "auroc": 0.6922662938585639,
+        "auprc": 0.8701309560063839
+      },
+      "trace_predictive_max": {
+        "auroc": 0.7066666666666667,
+        "auprc": 0.9039673911453839
+      },
+      "trace_predictive_cusum": {
+        "auroc": 0.8356666666666667,
+        "auprc": 0.8978040526582142
+      },
+      "feature_dim": 200
+    }
+  ]
+}

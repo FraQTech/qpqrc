@@ -1,0 +1,16 @@
+{
+  "dataset_zip": "path/to/14625622.zip",
+  "engine_path": "./src/qpqrc_engine.py",
+  "trace_len": 12,
+  "block_shots": 100,
+  "num_train_normal_traces": 60,
+  "num_calib_normal_traces": 20,
+  "window_length": 4,
+  "horizons": [
+    1,
+    2
+  ],
+  "delta_mix": 0.65,
+  "seed": 3,
+  "within_domain_reference_k": 4
+}
